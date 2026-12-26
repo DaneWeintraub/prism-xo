@@ -98,7 +98,7 @@ h2 { margin-bottom: 16px; font-size: 1.05rem; letter-spacing: -.02em; }
 .o-score.starting > .start-badge { background: #ffd28a; }
 .starter-card.starting > .start-badge { display: block; }
 .starter-help { margin-top: 10px; color: #638397; font-size: .64rem; text-align: center; }
-.segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 13px; background: rgba(3,12,20,.55); }
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 13px; background: rgba(3,12,20,.55); }
 .segmented button { padding: 10px 8px; border: 0; border-radius: 9px; color: #7794a6; background: transparent; font-size: .76rem; font-weight: 700; cursor: pointer; }
 .segmented button.active { color: #dffaff; background: linear-gradient(135deg, rgba(20,126,158,.55), rgba(24,76,117,.65)); box-shadow: inset 0 0 0 1px rgba(87,220,246,.18); }
 .level-control { margin-top: 16px; }

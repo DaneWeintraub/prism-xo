@@ -19,3 +19,4 @@ App_Data/rooms/*
 App_Data/voice-ice.config
 __pycache__/
 *.url
+/_site/

@@ -790,7 +790,7 @@
 
   loadState();
   configureBoard(selectedLevel);
-  remoteController = window.createPrismRemote({
+  remoteController = window.createPrismRemote?.({
     getStartingPlayer: () => startingPlayer,
     getSelectedLevel: () => selectedLevel,
     onEnterRemote: () => {
@@ -805,7 +805,7 @@
   document.querySelector('#soundButton').classList.toggle('muted', !soundEnabled);
   document.querySelector('#soundButton').setAttribute('aria-pressed', String(soundEnabled));
   updateUI();
-  remoteController.start();
+  remoteController?.start();
   window.addEventListener('resize', resizeCanvas);
   window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 150));
   window.addEventListener('touchstart', unlockAudio, { capture: true, passive: true });

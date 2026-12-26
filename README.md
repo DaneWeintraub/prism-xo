@@ -1,5 +1,7 @@
 # Prism XO
 
+**[Try the Live Demo](https://daneweintraub.github.io/prism-xo/)** — Play now on a phone or computer, with no download or sign-in.
+
 Play tic-tac-toe on a flat board or rotate a cube to find a winning line through three dimensions. Play a friend on one device or challenge the computer.
 
 **[Download Prism XO v1.0.0 (ZIP)](https://github.com/DaneWeintraub/prism-xo/releases/download/v1.0.0/Prism-XO-v1.0.0.zip)** · [SHA-256](https://github.com/DaneWeintraub/prism-xo/releases/download/v1.0.0/Prism-XO-v1.0.0.zip.sha256)
@@ -28,6 +30,20 @@ The browser saves scores, starter, sound, mode and level in local storage when a
 On Windows, run `Create-Desktop-Shortcut.ps1` in PowerShell from the extracted folder for an optional default-browser shortcut. Each run creates a uniquely named .url and a matching full-size icon in `%LOCALAPPDATA%\PrismXO`. For a hosted game, pass `-SiteUrl https://example.org/prism-xo/`. If dragging from Firefox gives you a browser logo, check the new shortcut before removing the old one.
 
 To uninstall, delete the extracted folder and any shortcuts and corresponding cached icons you created. Clear the game's browser storage to remove saved data and hosted offline files. Leaving a room removes its saved seat on that browser.
+
+## GitHub Pages demo
+
+The demo runs all four boards in the browser. Choose **2 Players** to share a screen or **Vs Computer** to play solo. Scores and settings stay in your browser. Remote rooms need a server to synchronize moves and connect voice chat, so those controls are absent from the demo.
+
+Every push to `main` runs the [Pages workflow](.github/workflows/pages.yml). It builds from the same game files, excludes the IIS controls and remote client, checks JavaScript syntax and publishes only the files selected by [the builder](tools/build_pages.py). The Pages source is **GitHub Actions**. To redeploy manually, run **Publish Prism XO demo** on `main` in Actions.
+
+To preview the static build in a clean checkout, run `python tools/build_pages.py` with Python 3, then `python -m http.server 8000 --bind 127.0.0.1 --directory _site`. Open `http://127.0.0.1:8000/`. The generated folder is ignored by Git. Start with an empty _site folder for each build.
+
+To create a Windows desktop shortcut to the demo from a source checkout, run this command in PowerShell.
+
+```powershell
+.\Create-Desktop-Shortcut.ps1 -SiteUrl 'https://daneweintraub.github.io/prism-xo/'
+```
 
 ## Host a game
 
