@@ -1,0 +1,21 @@
+# Local browser QA profiles and screenshots
+edge-profile-*/
+*-preview.png
+
+# Common local/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Live remote-game sessions are server runtime data
+App_Data/rooms/*
+!App_Data/rooms/.gitkeep
+App_Data/voice-ice.config
+__pycache__/
+*.url

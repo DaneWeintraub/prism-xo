@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Prism XO">
+  <meta name="description" content="A polished, touch-friendly 3D tic-tac-toe game for desktop and mobile browsers.">
+  <title>Prism XO — 3D Tic-Tac-Toe</title>
+  <link rel="icon" href="icons/favicon.ico?v=1.0.0" sizes="any">
+  <link rel="icon" href="icons/icon.svg?v=1.0.0" type="image/svg+xml">
+  <link rel="shortcut icon" href="icons/shortcut-icon.ico?v=1.0.0" type="image/x-icon">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.0.0" sizes="180x180">
+  <link rel="manifest" href="manifest.webmanifest?v=1.0.0">
+  <link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Prism XO home">
+        <img src="icons/icon.svg?v=1.0.0" alt="" width="44" height="44">
+        <span><strong>PRISM</strong><small>XO</small></span>
+      </a>
+      <div class="round-state" aria-live="polite">
+        <span class="turn-dot x-turn" id="turnDot" aria-hidden="true">X</span>
+        <span id="turnLabel">X to move</span>
+      </div>
+      <div class="audio-controls">
+        <button class="icon-button microphone-button muted" id="microphoneButton" type="button" aria-label="Microphone muted" aria-pressed="false" aria-describedby="voiceStatus" title="Microphone muted" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="microphone-shape" d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5Zm6-3.5h-2a4 4 0 0 1-8 0H6a6 6 0 0 0 5 5.91V21H8v2h8v-2h-3v-3.09A6 6 0 0 0 18 12Z"/>
+            <g class="microphone-slash"><circle cx="12" cy="12" r="9.25"/><path d="M5.5 5.5 18.5 18.5"/></g>
+            <path class="microphone-alert" d="M12 3 22 21H2L12 3Zm-1 6v6h2V9h-2Zm0 8v2h2v-2h-2Z"/>
+            <path class="microphone-spinner" d="M12 2a10 10 0 0 1 9.5 6.9l-2.1.7A7.8 7.8 0 0 0 12 4.2V2Z"/>
+          </svg>
+        </button>
+        <button class="icon-button" id="soundButton" type="button" aria-label="Turn sound off" aria-pressed="true" title="Sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.1-3.8v7.6a4.5 4.5 0 0 0 2.1-3.8Zm-2.1-8.6v2.2a7 7 0 0 1 0 12.8v2.2a9 9 0 0 0 0-17.2Z"/></svg>
+        </button>
+      </div>
+      <span class="visually-hidden" id="voiceStatus" aria-live="polite">Voice chat is available in Remote Player mode.</span>
+    </header>
+
+    <main>
+      <section class="game-stage" id="gameStage" aria-label="3D game board">
+        <canvas id="gameCanvas" aria-label="Interactive 3 by 3 by 3 tic-tac-toe board" tabindex="0"></canvas>
+        <div class="stage-topline" aria-hidden="true">
+          <span id="boardShapeLabel">3 × 3 × 3 CUBE</span>
+          <span id="winLengthLabel">3 IN A ROW WINS</span>
+        </div>
+        <div class="control-hint" id="controlHint">
+          <span class="desktop-hint">Drag to rotate <i></i> Scroll to zoom</span>
+          <span class="touch-hint">Drag to rotate <i></i> Pinch to zoom</span>
+        </div>
+        <button class="view-button" id="resetViewButton" type="button" title="Center the 3D view">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 8.7 11.3h-2.1A7 7 0 1 1 17 7.1L14 10h7V3l-2.6 2.6A9 9 0 0 0 12 3Z"/></svg>
+          <span>Center view</span>
+        </button>
+      </section>
+
+      <aside class="game-panel">
+        <section class="panel-section score-section" aria-labelledby="scoreTitle">
+          <div class="section-heading">
+            <div><span class="eyebrow">MATCH SCORE</span><h1 id="scoreTitle">Best across the cube</h1></div>
+            <button class="text-button" id="clearScoreButton" type="button">Clear score</button>
+          </div>
+          <div class="score-grid">
+            <button class="score-card starter-card x-score starting" data-starter="X" type="button" aria-pressed="true" title="Choose X to start">
+              <span class="piece-mini">X</span><div><strong id="xScore">0</strong><small>X WINS</small></div><span class="start-badge">STARTS</span>
+            </button>
+            <div class="score-card ties-score"><span class="tie-mark">—</span><div><strong id="tieScore">0</strong><small>DRAWS</small></div></div>
+            <button class="score-card starter-card o-score" data-starter="O" type="button" aria-pressed="false" title="Choose O to start">
+              <span class="piece-mini">O</span><div><strong id="oScore">0</strong><small>O WINS</small></div><span class="start-badge">STARTS</span>
+            </button>
+          </div>
+          <p class="starter-help" id="starterHelp">X starts this round. Tap X or O to choose.</p>
+        </section>
+
+        <section class="panel-section play-section" aria-labelledby="playTitle">
+          <span class="eyebrow">GAME MODE</span>
+          <h2 id="playTitle">Choose your opponent</h2>
+          <div class="segmented" role="group" aria-label="Game mode">
+            <button class="active" data-mode="local" type="button" aria-pressed="true">2 Players</button>
+            <button data-mode="computer" type="button" aria-pressed="false">Vs Computer</button>
+            <button data-mode="remote" type="button" aria-pressed="false">Remote Player</button>
+          </div>
+          <div class="level-control">
+            <span class="remote-label">BOARD LEVEL</span>
+            <div class="segmented level-segmented" role="group" aria-label="Board difficulty level">
+              <button data-level="1" type="button" aria-pressed="false" title="Flat 3 by 3 board">1</button>
+              <button class="active" data-level="2" type="button" aria-pressed="true" title="Standard 3 by 3 by 3 cube">2</button>
+              <button data-level="3" type="button" aria-pressed="false" title="3 by 3 by 3 cube with its center blocked">3</button>
+              <button data-level="4" type="button" aria-pressed="false" title="4 by 4 by 4 cube">4</button>
+            </div>
+            <p class="level-help" id="levelHelp">Level 2 · Standard 3 × 3 × 3 cube</p>
+          </div>
+          <div class="remote-panel" id="remotePanel" hidden>
+            <div class="remote-setup" id="remoteSetup">
+              <p>Create a private room, then text the invitation link to your opponent.</p>
+              <span class="remote-label">I WANT TO PLAY AS</span>
+              <div class="remote-mark-choice" role="group" aria-label="Choose your remote-game mark">
+                <button class="active" data-host-mark="X" type="button" aria-pressed="true">X</button>
+                <button data-host-mark="O" type="button" aria-pressed="false">O</button>
+              </div>
+              <button class="primary-button create-room-button" id="createRemoteButton" type="button">Create remote game</button>
+              <span class="copy-feedback" id="remoteSetupFeedback" aria-live="polite"></span>
+            </div>
+            <div class="remote-room" id="remoteRoom" hidden>
+              <div class="remote-status-row">
+                <span class="connection-dot" id="connectionDot" aria-hidden="true"></span>
+                <strong id="remoteStatus">Connecting</strong>
+                <span class="room-code" id="roomCode">ROOM</span>
+              </div>
+              <p class="remote-role" id="remoteRoleText"></p>
+              <span class="copy-feedback remote-feedback" id="remoteFeedback" aria-live="assertive"></span>
+              <div class="remote-level-request" id="remoteLevelRequest" hidden>
+                <strong id="remoteLevelRequestTitle">Level change requested</strong>
+                <p id="remoteLevelRequestText"></p>
+                <div class="remote-level-actions">
+                  <button class="primary-button" id="acceptLevelButton" type="button">Accept</button>
+                  <button class="secondary-button" id="declineLevelButton" type="button">Decline</button>
+                  <button class="secondary-button" id="cancelLevelButton" type="button">Cancel request</button>
+                </div>
+              </div>
+              <div class="invite-wrap" id="inviteWrap">
+                <label for="inviteUrl">Invitation link</label>
+                <div class="invite-row">
+                  <input id="inviteUrl" type="text" readonly spellcheck="false" aria-label="Remote game invitation link">
+                  <button class="secondary-button compact-button" id="copyInviteButton" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V3h13v13h-4v5H3V7h5Zm2 0h7v7h2V5h-9v2Zm5 2H5v10h10V9Z"/></svg>
+                    Copy
+                  </button>
+                </div>
+                <button class="secondary-button share-button" id="shareInviteButton" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.8a3.2 3.2 0 0 0 0-2.8l6.7-3.8a3 3 0 1 0-1-1.8L7.9 8.8a3 3 0 1 0 0 6.4l6.7 3.8A3 3 0 1 0 18 16Z"/></svg>
+                  Share invitation
+                </button>
+                <span class="copy-feedback" id="copyFeedback" aria-live="polite"></span>
+              </div>
+              <button class="text-button leave-room-button" id="leaveRemoteButton" type="button">Leave remote room</button>
+            </div>
+          </div>
+          <div class="action-row">
+            <button class="primary-button" id="newRoundButton" type="button">New round</button>
+            <button class="secondary-button" id="undoButton" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V3L2 9l7 6v-4c5 0 8.5 1.6 11 5-1-5-4-9-11-9Z"/></svg>
+              Undo
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-section guide-section" aria-labelledby="guideTitle">
+          <div class="guide-visual" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div><span class="eyebrow">HOW TO WIN</span><h2 id="guideTitle">Connect any three</h2><p id="guideText">Build a line across a row, column, layer, or diagonal through the cube. There are 49 ways to win.</p></div>
+        </section>
+      </aside>
+    </main>
+
+    <footer>
+      <span>PRISM XO</span>
+      <span>Built for mouse, touch &amp; keyboard</span>
+    </footer>
+  </div>
+
+  <div class="dialog-backdrop" id="clearDialog" hidden>
+    <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <span class="eyebrow">START FRESH</span>
+      <h2 id="dialogTitle">Clear every score?</h2>
+      <p id="clearDialogText">This resets X wins, O wins, and draws on this device.</p>
+      <div class="dialog-actions"><button class="secondary-button" id="cancelClearButton" type="button">Cancel</button><button class="danger-button" id="confirmClearButton" type="button">Clear score</button></div>
+    </div>
+  </div>
+
+  <noscript>This game requires JavaScript to render and play the 3D board.</noscript>
+  <audio id="remoteVoiceAudio" autoplay playsinline></audio>
+  <script src="remote.js?v=14"></script>
+  <script src="app.js?v=9"></script>
+</body>
+</html>

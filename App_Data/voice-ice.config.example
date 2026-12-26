@@ -1,0 +1,6 @@
+# Optional TURN relay configuration. Copy this file to voice-ice.config on the
+# IIS server and keep the real file out of Git. Prefer time-limited credentials
+# issued by your TURN provider rather than a permanent shared password.
+turnUrl=turns:turn.example.com:5349?transport=tcp
+turnUsername=temporary-username
+turnCredential=temporary-credential
