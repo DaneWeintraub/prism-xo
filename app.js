@@ -58,6 +58,16 @@
   let lastFrame = performance.now();
   let particles = [];
   let remoteController = null;
+  let localMatch = null;
+
+  function switchMode(next) {
+    if (next === 'remote' && mode !== 'remote') localMatch = { scores, startingPlayer };
+    if (next !== 'remote' && localMatch) {
+      ({ scores, startingPlayer } = localMatch);
+      localMatch = null;
+    }
+    mode = next;
+  }
 
   const camera = { yaw: -0.61, pitch: 0.43, zoom: 1, targetYaw: -0.61, targetPitch: 0.43, targetZoom: 1 };
   const activePointers = new Map();
@@ -141,7 +151,7 @@
   }
 
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores, mode, startingPlayer, selectedLevel, soundEnabled })); } catch { /* Device storage is optional. */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores, mode, startingPlayer, ...localMatch, selectedLevel, soundEnabled })); } catch { /* Device storage is optional. */ }
   }
 
   function resizeCanvas() {
@@ -624,7 +634,7 @@
     winner = payload.winner || null;
     winningLine = payload.winningLine || [];
     scores = { X: Number(payload.scores.X) || 0, O: Number(payload.scores.O) || 0, ties: Number(payload.scores.ties) || 0 };
-    selectedCell = nextEmpty(selectedCell);
+    if (board[selectedCell] || blockedCells.has(selectedCell)) selectedCell = nextEmpty(selectedCell);
     if (previous) {
       const newIndex = nextBoard.findIndex((value, index) => value && !oldBoard[index]);
       if (newIndex >= 0) playSound(nextBoard[newIndex]);
@@ -758,9 +768,9 @@
     const requestedMode = button.dataset.mode;
     if (requestedMode === mode) return;
     if (requestedMode === 'remote') {
-      mode = 'remote'; configureBoard(selectedLevel); saveState(); resetBoardState(); remoteController?.activate(); updateUI();
+      switchMode('remote'); configureBoard(selectedLevel); saveState(); resetBoardState(); remoteController?.activate(); updateUI();
     } else {
-      remoteController?.deactivate(); mode = requestedMode; configureBoard(selectedLevel); saveState(); newRound();
+      remoteController?.deactivate(); switchMode(requestedMode); configureBoard(selectedLevel); saveState(); newRound();
     }
   }));
   levelButtons.forEach(button => button.addEventListener('click', () => {
@@ -794,10 +804,10 @@
     getStartingPlayer: () => startingPlayer,
     getSelectedLevel: () => selectedLevel,
     onEnterRemote: () => {
-      if (mode !== 'remote') { mode = 'remote'; configureBoard(selectedLevel); saveState(); resetBoardState(); }
+      if (mode !== 'remote') { switchMode('remote'); configureBoard(selectedLevel); saveState(); resetBoardState(); }
       updateUI();
     },
-    onLeaveRemote: () => { mode = 'local'; configureBoard(selectedLevel); saveState(); newRound(); },
+    onLeaveRemote: () => { switchMode('local'); configureBoard(selectedLevel); saveState(); newRound(); },
     onState: applyRemoteState,
     onStatusChange: () => updateUI(),
     isSoundEnabled: () => soundEnabled

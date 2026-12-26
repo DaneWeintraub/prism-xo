@@ -2,11 +2,11 @@
 
 **[Try the Live Demo](https://daneweintraub.github.io/prism-xo/)** — Play now on a phone or computer, with no download or sign-in.
 
-Play tic-tac-toe on a flat board or rotate a cube to find a winning line through three dimensions. Play a friend on one device or challenge the computer.
+Play tic-tac-toe on a flat board or rotate a cube to find a winning line through three dimensions. Play a friend online or on one device, or challenge the computer.
 
 **[Download Prism XO v1.0.0 (ZIP)](https://github.com/DaneWeintraub/prism-xo/releases/download/v1.0.0/Prism-XO-v1.0.0.zip)** · [SHA-256](https://github.com/DaneWeintraub/prism-xo/releases/download/v1.0.0/Prism-XO-v1.0.0.zip.sha256)
 
-Extract the entire ZIP, then open **index.html** in a modern desktop browser. No installer, account, internet connection or build step is required for local play. For online games and voice, see [Host a game](#host-a-game).
+Extract the entire ZIP, then open **index.html** in a modern desktop browser. No installer, account, internet connection or build step is required for local play. For online games and voice, open the [live demo](#github-pages-demo).
 
 ## Play your first round
 
@@ -33,9 +33,17 @@ To uninstall, delete the extracted folder and any shortcuts and corresponding ca
 
 ## GitHub Pages demo
 
-The demo runs all four boards in the browser. Choose **2 Players** to share a screen or **Vs Computer** to play solo. Scores and settings stay in your browser. Remote rooms need a server to synchronize moves and connect voice chat, so those controls are absent from the demo.
+The [live game](https://daneweintraub.github.io/prism-xo/) supports all four levels. **2 Players** and **Vs Computer** work without the room server. For an online game, choose **Remote Player**, pick a mark and select **Create remote game**. Send the invitation privately to one friend. The first guest gets the other seat. Later visitors can watch the board. Players can negotiate a restart or a change of level.
 
-Every push to `main` runs the [Pages workflow](.github/workflows/pages.yml). It builds from the same game files, excludes the IIS controls and remote client, checks JavaScript syntax and publishes only the files selected by [the builder](tools/build_pages.py). The Pages source is **GitHub Actions**. To redeploy manually, run **Publish Prism XO demo** on `main` in Actions.
+Voice starts muted. Once both players are connected, tap the microphone and grant permission to speak. Tap the page if your browser blocks playback. The speaker button controls both incoming voice and effects. Muting releases the microphone. A disconnect stops capture, so unmute again after reconnecting. Spectators cannot send or receive voice.
+
+The browser stores the seat for reconnection. A Cloudflare Worker validates actions and a SQLite-backed Durable Object stores the board, scores and seat credentials. Rooms expire 24 hours after the last game change. Audio goes through Cloudflare over secure WebSockets, with no direct connection between players. The relay can process audio in transit. The app neither records voice nor provides end-to-end encryption. Leave the room to clear the saved seat on this browser.
+
+### Deployment
+
+Every push to `main` runs the [Pages workflow](.github/workflows/pages.yml). It tests the room rules and builds the website from the same game source, leaving out the IIS backend and WebRTC client. Only selected browser files and the license go to Pages. To redeploy manually, run **Publish Prism XO demo** on `main` in Actions.
+
+The Worker is deployed separately. See [Cloudflare setup and cost limits](cloudflare/README.md). No Cloudflare credentials go in GitHub. For a fork or a local preview without remote rooms, empty `cloudflare/endpoint.txt` before building.
 
 To preview the static build in a clean checkout, run `python tools/build_pages.py` with Python 3, then `python -m http.server 8000 --bind 127.0.0.1 --directory _site`. Open `http://127.0.0.1:8000/`. The generated folder is ignored by Git. Start with an empty _site folder for each build.
 
@@ -45,9 +53,9 @@ To create a Windows desktop shortcut to the demo from a source checkout, run thi
 .\Create-Desktop-Shortcut.ps1 -SiteUrl 'https://daneweintraub.github.io/prism-xo/'
 ```
 
-## Host a game
+## Optional self-hosting on IIS
 
-The portable ZIP contains the browser game. For **Remote Player**, use the [v1.0.0 source](https://github.com/DaneWeintraub/prism-xo/tree/v1.0.0) on a Windows IIS server. Static hosting supports local play only.
+The portable ZIP contains the browser game. For a separate IIS deployment with WebRTC, use the [v1.0.0 source](https://github.com/DaneWeintraub/prism-xo/tree/v1.0.0) on a Windows IIS server. Static hosting supports local play only.
 
 1. Create a dedicated IIS application with Classic ASP, ASP.NET 4.x, an integrated .NET v4 application pool and a working HTTPS binding. Use one worker process for the file-backed room store.
 2. Copy `index.html`, `styles.css`, `app.js`, `remote.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `remote-api.asp`, `web.config`, `App_Code/` and `App_Data/` to the application. Keep the license with redistributed copies. Exclude Git, test tools and development files.

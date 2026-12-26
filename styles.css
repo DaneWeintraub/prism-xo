@@ -212,3 +212,4 @@ footer { display: flex; justify-content: space-between; padding-top: 18px; borde
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+.voice-notice { color: #a8c4d4; font-size: .73rem; line-height: 1.45; margin-bottom: 12px; }

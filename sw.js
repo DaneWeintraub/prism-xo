@@ -1,5 +1,5 @@
-const CACHE = 'prism-xo-v16';
-const ASSETS = ['./', './index.html', './styles.css?v=9', './remote.js?v=14', './app.js?v=10', './manifest.webmanifest?v=1.0.0', './icons/icon.svg?v=1.0.0', './icons/favicon.ico?v=1.0.0', './icons/shortcut-icon.ico?v=1.0.0', './icons/apple-touch-icon.png?v=1.0.0', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'prism-xo-v17';
+const ASSETS = ['./', './index.html', './styles.css?v=10', './remote.js?v=15', './app.js?v=11', './manifest.webmanifest?v=1.0.0', './icons/icon.svg?v=1.0.0', './icons/favicon.ico?v=1.0.0', './icons/shortcut-icon.ico?v=1.0.0', './icons/apple-touch-icon.png?v=1.0.0', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('prism-xo-v') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {

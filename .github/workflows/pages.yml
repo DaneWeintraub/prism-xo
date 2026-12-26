@@ -19,11 +19,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Build the browser-only game
+      - name: Test remote room rules
+        run: node --test cloudflare/game.test.mjs
+      - name: Build the Pages game
         run: |
           python3 tools/build_pages.py
-          node --check _site/app.js
-          node --check _site/sw.js
+          for script in _site/*.js cloudflare/worker.mjs; do node --check "$script"; done
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

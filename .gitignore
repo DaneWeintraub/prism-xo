@@ -20,3 +20,8 @@ App_Data/voice-ice.config
 __pycache__/
 *.url
 /_site/
+
+.wrangler/
+.dev.vars*
+.env*
+node_modules/

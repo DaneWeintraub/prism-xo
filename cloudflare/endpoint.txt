@@ -1,0 +1,1 @@
+wss://prism-xo-rooms.prism-xo-games.workers.dev

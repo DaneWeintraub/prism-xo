@@ -2,7 +2,9 @@
   'use strict';
 
   const REMOTE_STORAGE_KEY = 'prism-xo-remote-v1';
+  // IIS only
   const API_URL = './remote-api.asp';
+  // end IIS
 
   window.createPrismRemote = function createPrismRemote(hooks) {
     const remotePanel = document.querySelector('#remotePanel');
@@ -41,6 +43,7 @@
     let pollTimer = 0;
     let polling = false;
     let feedbackTimer = 0;
+    // IIS only
     let peerConnection = null;
     let voiceSender = null;
     let localVoiceStream = null;
@@ -56,6 +59,26 @@
     let voiceReconnectTimer = 0;
 
     const voiceSupported = Boolean(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.RTCPeerConnection);
+
+    // end IIS
+    let retryDelay = 1000;
+    const cloud = window.createPrismSocket?.({
+      onState: applyState,
+      onVoice: renderVoice,
+      feedback: setFeedback,
+      sound: hooks.isSoundEnabled,
+      disconnected(code) {
+        connected = false;
+        if (code === 4001 || code === 4004) {
+          session = roomState = null;
+          if (code === 4004) saveSession();
+          history.replaceState(null, '', location.pathname);
+          setFeedback(code === 4001 ? 'Room opened in another tab.' : 'Room expired.', true);
+        }
+        render();
+        schedulePoll(retryDelay);
+      }
+    });
 
     function randomHex(byteCount) {
       const values = new Uint8Array(byteCount);
@@ -90,6 +113,8 @@
     }
 
     async function api(action, values = {}) {
+      if (cloud) return cloud.api(action, values);
+    // IIS only
       const body = new URLSearchParams({ action, ...values });
       const response = await fetch(API_URL, {
         method: 'POST',
@@ -107,12 +132,14 @@
         throw error;
       }
       return payload;
+    // end IIS
     }
 
     function isPlayerSession() {
       return session?.role === 'host' || session?.role === 'guest';
     }
 
+    // IIS only
     function encodeSignal(description) {
       const bytes = new TextEncoder().encode(JSON.stringify(description));
       let binary = '';
@@ -131,10 +158,26 @@
       return peerConnection?.connectionState || peerConnection?.iceConnectionState || 'new';
     }
 
+    // end IIS
     function renderVoice() {
       microphoneButton.hidden = !active;
       if (!active) return;
 
+      if (cloud) {
+        const { busy, microphoneOn } = cloud.voice;
+        const supported = navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.AudioContext;
+        const ready = supported && isPlayerSession() && connected && roomState?.opponentOnline;
+        const label = !supported ? 'Voice unavailable in this browser'
+          : !ready ? 'Voice requires two connected players'
+          : busy ? 'Cancel microphone request' : microphoneOn ? 'Mute microphone' : 'Unmute microphone';
+        microphoneButton.disabled = !ready;
+        microphoneButton.className = 'icon-button microphone-button ' + (busy ? 'connecting' : microphoneOn ? 'unmuted' : 'muted');
+        microphoneButton.setAttribute('aria-pressed', String(microphoneOn));
+        microphoneButton.setAttribute('aria-label', label);
+        microphoneButton.title = voiceStatus.textContent = label;
+        return;
+      }
+    // IIS only
       let state = 'muted';
       let label = 'Microphone muted';
       let disabled = false;
@@ -164,8 +207,10 @@
       microphoneButton.setAttribute('aria-label', label);
       microphoneButton.title = label;
       voiceStatus.textContent = label;
+    // end IIS
     }
 
+    // IIS only
     function stopMicrophone() {
       microphoneOn = false;
       captureBusy = false;
@@ -411,6 +456,7 @@
       if (enabled) playRemoteVoice();
     }
 
+    // end IIS
     function baseGameUrl() {
       const path = location.pathname.endsWith('/') ? location.pathname : location.pathname.replace(/[^/]*$/, '');
       return location.origin + path;
@@ -500,6 +546,7 @@
     }
 
     function applyState(payload) {
+      if (cloud && (!active || !session)) return;
       if (roomState && payload.version < roomState.version) return;
       const previous = roomState;
       roomState = payload;
@@ -511,17 +558,24 @@
       }
       render();
       hooks.onState(payload, previous);
-      handleVoiceState(payload);
+      if (cloud) {
+        retryDelay = 1000;
+        if (!payload.opponentOnline && (cloud.voice.busy || cloud.voice.captureActive)) cloud.mute();
+      } else handleVoiceState(payload);
     }
 
     function schedulePoll(delay) {
       clearTimeout(pollTimer);
-      if (!active || !session) return;
+      if (!active || !session || (cloud && (cloud.online || !navigator.onLine))) return;
+      if (cloud && delay) {
+        delay = retryDelay;
+        retryDelay = Math.min(30000, retryDelay * 2);
+      }
       pollTimer = window.setTimeout(poll, delay);
     }
 
     async function poll() {
-      if (!active || !session || polling) return;
+      if (!active || !session || polling || cloud?.online) return;
       polling = true;
       try {
         const payload = await api('state', { room: session.room, token: session.token || '' });
@@ -530,7 +584,7 @@
         connected = false;
         if (error.status === 404) {
           setFeedback('This room has expired.', true);
-          cleanupVoice(true);
+          cloud ? cloud.close() : cleanupVoice(true);
           session = null;
           roomState = null;
           saveSession();
@@ -544,7 +598,7 @@
     }
 
     async function perform(action, values = {}) {
-      if (!session || pending) return;
+      if (!session || pending || (cloud && !connected)) return;
       pending = true;
       clearTimeout(pollTimer);
       render();
@@ -596,6 +650,13 @@
       hooks.onEnterRemote();
       render();
       try {
+        if (cloud && session?.room === room && session.role === 'host') {
+          history.replaceState(null, '', location.pathname);
+          setResume(true);
+          schedulePoll(0);
+          return;
+        }
+        roomState = null;
         const existingGuestToken = session?.room === room && session?.role === 'guest' && validHex(session.token, 64) ? session.token : null;
         const guestToken = existingGuestToken || randomHex(32);
         const payload = await api('join', { room, inviteToken, guestToken });
@@ -611,7 +672,7 @@
         applyState(payload);
         schedulePoll(1200);
       } catch (error) {
-        cleanupVoice(true);
+        cloud ? cloud.close() : cleanupVoice(true);
         session = null;
         saveSession();
         setFeedback(error.message, true);
@@ -654,17 +715,19 @@
     function activate() {
       const wasActive = active;
       active = true;
-      if (!wasActive) cleanupVoice(true);
+      if (!wasActive && !cloud) cleanupVoice(true);
       if (session) setResume(true);
+      if (cloud && session) connected = false;
       hooks.onEnterRemote();
       render();
       if (session) schedulePoll(0);
     }
 
     function deactivate() {
-      resetVoiceSignal();
-      cleanupVoice(true);
+      if (!cloud) resetVoiceSignal();
+      cloud ? cloud.close() : cleanupVoice(true);
       active = false;
+      connected = false;
       clearTimeout(pollTimer);
       setResume(false);
       render();
@@ -672,8 +735,8 @@
 
     function leaveRoom() {
       clearTimeout(pollTimer);
-      resetVoiceSignal();
-      cleanupVoice(true);
+      if (!cloud) resetVoiceSignal();
+      cloud ? cloud.close() : cleanupVoice(true);
       session = null;
       roomState = null;
       connected = false;
@@ -706,8 +769,8 @@
       render();
     }));
     createButton.addEventListener('click', createRoom);
-    microphoneButton.addEventListener('click', toggleMicrophone);
-    document.addEventListener('pointerdown', () => { if (active) playRemoteVoice(); }, { passive: true });
+    microphoneButton.addEventListener('click', cloud ? cloud.toggle : toggleMicrophone);
+    document.addEventListener('pointerdown', () => { if (active) cloud ? cloud.unlock() : playRemoteVoice(); }, { passive: true });
     copyButton.addEventListener('click', copyInvitation);
     shareButton.addEventListener('click', shareInvitation);
     leaveButton.addEventListener('click', leaveRoom);
@@ -715,14 +778,21 @@
     declineLevelButton.addEventListener('click', () => perform('level', { decision: 'decline' }));
     cancelLevelButton.addEventListener('click', () => perform('level', { decision: 'cancel' }));
     document.addEventListener('visibilitychange', () => { if (!document.hidden && active && session) schedulePoll(0); });
-    window.addEventListener('online', () => { connected = true; if (active && session) schedulePoll(0); });
-    window.addEventListener('offline', () => { connected = false; cleanupVoice(true); render(); });
+    window.addEventListener('online', () => { if (active && session) schedulePoll(0); });
+    window.addEventListener('offline', () => { connected = false; cloud ? cloud.close() : cleanupVoice(true); render(); });
     window.addEventListener('pagehide', () => {
+      if (cloud) { cloud.close(); connected = false; return; }
+    // IIS only
       if (isPlayerSession() && navigator.sendBeacon) {
         const body = new URLSearchParams({ action: 'voice', room: session.room, token: session.token, kind: 'reset' });
         navigator.sendBeacon(API_URL, body);
       }
       cleanupVoice(true);
+    // end IIS
+    });
+
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && cloud && active && session) schedulePoll(0);
     });
 
     render();
@@ -741,11 +811,13 @@
       chooseStarter(starter) { return perform('starter', { starter }); },
       requestLevel(level) { return perform('level', { decision: 'request', level }); },
       clearScore() { return perform('clearscore'); },
-      setVoiceOutputEnabled,
+      setVoiceOutputEnabled: cloud ? cloud.setSound : setVoiceOutputEnabled,
       snapshot() {
         return {
-          active, connected, pending, session, state: roomState,
-          voice: {
+          active, connected, pending,
+          session: session && { role: session.role, mark: session.mark, room: session.room },
+          state: roomState,
+          voice: cloud ? cloud.voice : {
             microphoneOn,
             captureActive: localVoiceTrack?.readyState === 'live',
             connectionState: voiceConnectionState(),
